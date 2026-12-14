@@ -1,60 +1,122 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth import login
-from aplicacion.models import Videojuego, Solicitud
-from aplicacion.forms import VideojuegoForm, SolicitudForm
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from aplicacion.models import Plataforma, Videojuego, Solicitud
+from aplicacion.serializers import PlataformaSerializer, VideojuegoSerializer, SolicitudSerializer
 
 
-@login_required
-def inicio(request):
-    videojuegos = Videojuego.objects.all()
-    solicitudes = Solicitud.objects.filter(cliente=request.user)
-    datos = {
-        'videojuegos': videojuegos,
-        'solicitudes': solicitudes,
-    }
-    return render(request, 'inicio.html', datos)
+# --- PLATAFORMAS ---
+@api_view(['GET', 'POST'])
+def plataforma_list(request):
+    if request.method == 'GET':
+        plataformas = Plataforma.objects.all()
+        serializer = PlataformaSerializer(plataformas, many=True)
+        return Response(serializer.data)
 
-
-@login_required
-def publicar_videojuego(request):
-    form = VideojuegoForm()
     if request.method == 'POST':
-        form = VideojuegoForm(request.POST, request.FILES)
-        if form.is_valid():
-            videojuego = form.save(commit=False)
-            videojuego.dueno = request.user
-            videojuego.save()
-            return redirect('inicio')
-    datos = {'form': form}
-    return render(request, 'publicar_videojuego.html', datos)
+        serializer = PlataformaSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@login_required
-def crear_solicitud(request, videojuego_id):
-    videojuego = Videojuego.objects.get(id=videojuego_id)
-    form = SolicitudForm()
+@api_view(['GET', 'PUT', 'DELETE'])
+def plataforma_detail(request, pk):
+    try:
+        plataforma = Plataforma.objects.get(pk=pk)
+    except Plataforma.DoesNotExist:
+        return Response(status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        serializer = PlataformaSerializer(plataforma)
+        return Response(serializer.data)
+
+    if request.method == 'PUT':
+        serializer = PlataformaSerializer(plataforma, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    if request.method == 'DELETE':
+        plataforma.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# --- VIDEOJUEGOS (INCLUYE IMAGEN) ---
+@api_view(['GET', 'POST'])
+def videojuego_list(request):
+    if request.method == 'GET':
+        videojuegos = Videojuego.objects.all()
+        serializer = VideojuegoSerializer(videojuegos, many=True)
+        return Response(serializer.data)
+
     if request.method == 'POST':
-        form = SolicitudForm(request.POST)
-        if form.is_valid():
-            solicitud = form.save(commit=False)
-            solicitud.videojuego = videojuego
-            solicitud.cliente = request.user
-            solicitud.estado = 'Pendiente'
-            solicitud.save()
-            return redirect('inicio')
-    datos = {'form': form, 'videojuego': videojuego}
-    return render(request, 'crear_solicitud.html', datos)
+        serializer = VideojuegoSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-def registro(request):
-    form = UserCreationForm()
+@api_view(['GET', 'PUT', 'DELETE'])
+def videojuego_detail(request, pk):
+    try:
+        videojuego = Videojuego.objects.get(pk=pk)
+    except Videojuego.DoesNotExist:
+        return Response(status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        serializer = VideojuegoSerializer(videojuego)
+        return Response(serializer.data)
+
+    if request.method == 'PUT':
+        serializer = VideojuegoSerializer(videojuego, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    if request.method == 'DELETE':
+        videojuego.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# --- SOLICITUDES ---
+@api_view(['GET', 'POST'])
+def solicitud_list(request):
+    if request.method == 'GET':
+        solicitudes = Solicitud.objects.all()
+        serializer = SolicitudSerializer(solicitudes, many=True)
+        return Response(serializer.data)
+
     if request.method == 'POST':
-        form = UserCreationForm(request.POST)
-        if form.is_valid():
-            usuario = form.save()
-            login(request, usuario)
-            return redirect('inicio')
-    datos = {'form': form}
-    return render(request, 'registration/registro.html', datos)
+        serializer = SolicitudSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET', 'PUT', 'DELETE'])
+def solicitud_detail(request, pk):
+    try:
+        solicitud = Solicitud.objects.get(pk=pk)
+    except Solicitud.DoesNotExist:
+        return Response(status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        serializer = SolicitudSerializer(solicitud)
+        return Response(serializer.data)
+
+    if request.method == 'PUT':
+        serializer = SolicitudSerializer(solicitud, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    if request.method == 'DELETE':
+        solicitud.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

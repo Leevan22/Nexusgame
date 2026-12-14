@@ -1,10 +1,15 @@
 from django.urls import path
+from rest_framework.authtoken.views import obtain_auth_token
 from aplicacion import views
 
 urlpatterns = [
-    path('', views.inicio, name='inicio'),
-    path('inicio/', views.inicio),
-    path('publicar/', views.publicar_videojuego, name='publicar_videojuego'),
-    path('solicitar/<int:videojuego_id>/', views.crear_solicitud, name='crear_solicitud'),
-    path('registro/', views.registro, name='registro'),
+    path('api/token/', obtain_auth_token),
+
+   
+    path('api/plataformas/', views.plataforma_list),
+    path('api/plataformas/<int:pk>/', views.plataforma_detail),
+    path('api/videojuegos/', views.videojuego_list),
+    path('api/videojuegos/<int:pk>/', views.videojuego_detail),
+    path('api/solicitudes/', views.solicitud_list),
+    path('api/solicitudes/<int:pk>/', views.solicitud_detail),
 ]
